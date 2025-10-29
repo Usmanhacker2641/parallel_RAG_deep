@@ -1,0 +1,105 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-primary-light: #2563EB;
+    --color-secondary-light: #7C3AED;
+    --color-accent-light: #10B981;
+    --color-bg-light: #F9FAFB;
+    --color-surface-light: #FFFFFF;
+    --color-text-primary-light: #111827;
+    --color-text-secondary-light: #6B7280;
+    --color-border-light: #E5E7EB;
+    --color-error: #EF4444;
+    --color-warning: #F59E0B;
+  }
+
+  .dark {
+    --color-primary-dark: #3B82F6;
+    --color-secondary-dark: #8B5CF6;
+    --color-accent-dark: #34D399;
+    --color-bg-dark: #0F172A;
+    --color-surface-dark: #1E293B;
+    --color-text-primary-dark: #F1F5F9;
+    --color-text-secondary-dark: #94A3B8;
+    --color-border-dark: #334155;
+  }
+
+  * {
+    @apply border-border-light dark:border-border-dark;
+  }
+
+  body {
+    @apply bg-background-light dark:bg-background-dark text-text-primary-light dark:text-text-primary-dark font-sans antialiased transition-colors duration-200;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    @apply bg-gray-100 dark:bg-slate-800;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    @apply bg-gray-300 dark:bg-slate-600 rounded-full;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    @apply bg-gray-400 dark:bg-slate-500;
+  }
+
+  .gradient-purple {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  }
+
+  .gradient-pink {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  }
+
+  .gradient-blue {
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  }
+
+  .gradient-green {
+    background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+  }
+}
+
+.prose {
+  @apply text-text-primary-light dark:text-text-primary-dark;
+}
+
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4 {
+  @apply text-text-primary-light dark:text-text-primary-dark font-semibold;
+}
+
+.prose code {
+  @apply bg-gray-100 dark:bg-slate-800 text-gray-800 dark:text-slate-200 rounded px-1 py-0.5 text-sm;
+}
+
+.prose pre {
+  @apply bg-gray-900 dark:bg-slate-950 text-gray-100 dark:text-slate-100 rounded-lg p-4 overflow-x-auto;
+}
+
+.prose a {
+  @apply text-primary-600 dark:text-primary-500 hover:text-primary-700 dark:hover:text-primary-400 underline;
+}
+
+.prose ul,
+.prose ol {
+  @apply pl-6;
+}
+
+.prose li {
+  @apply my-1;
+}
+
