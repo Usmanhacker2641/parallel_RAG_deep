@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { Check } from 'lucide-react';
 import { cn, getProviderColor } from '@/lib/utils';
 import { AVAILABLE_MODELS } from '@/lib/models';
+import { useCustomModelStore } from '@/stores/customModelStore';
 import Card from '@/components/common/Card';
 
 interface ModelSelectorProps {
@@ -18,6 +19,11 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
   onChange,
   maxModels = 5,
 }) => {
+  const { customModels } = useCustomModelStore();
+  
+  // Combine default models with custom models
+  const allModels = [...AVAILABLE_MODELS, ...customModels];
+  
   const handleToggle = (modelId: string) => {
     if (selectedModels.includes(modelId)) {
       onChange(selectedModels.filter((id) => id !== modelId));
@@ -38,9 +44,10 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 2xl:grid-cols-1">
-        {AVAILABLE_MODELS.map((model, index) => {
+        {allModels.map((model, index) => {
           const isSelected = selectedModels.includes(model.id);
           const isDisabled = !isSelected && isMaxReached;
+          const isCustomModel = 'isCustom' in model && model.isCustom;
 
           return (
             <motion.button
@@ -57,19 +64,22 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
               }
               whileTap={!isDisabled ? { scale: 0.98 } : {}}
               className={cn(
-                'relative overflow-hidden rounded-xl border-2 bg-white p-4 text-left transition-all',
+                'relative overflow-hidden rounded-xl border-2 bg-white dark:bg-slate-800 p-4 text-left transition-all',
                 isSelected
                   ? 'border-primary-600 shadow-md'
-                  : 'border-gray-200 hover:border-gray-300',
+                  : 'border-gray-200 dark:border-slate-700 hover:border-gray-300 dark:hover:border-slate-600',
                 isDisabled && 'cursor-not-allowed opacity-50'
               )}
             >
               {/* Provider Badge */}
               <div
-                className="absolute right-2 top-2 rounded-full px-2 py-0.5 text-xs font-medium text-white"
-                style={{ backgroundColor: getProviderColor(model.provider) }}
+                className={cn(
+                  "absolute right-2 top-2 rounded-full px-2 py-0.5 text-xs font-medium text-white",
+                  isCustomModel && "bg-gradient-to-r from-purple-600 to-pink-600"
+                )}
+                style={!isCustomModel ? { backgroundColor: getProviderColor(model.provider) } : {}}
               >
-                {model.provider}
+                {isCustomModel ? '⭐ Custom' : model.provider}
               </div>
 
               <div className="flex items-start gap-3">
@@ -96,12 +106,12 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="text-xl">{model.icon}</span>
-                    <h4 className="font-semibold text-gray-900">{model.name}</h4>
+                    <h4 className="font-semibold text-gray-900 dark:text-slate-100">{model.name}</h4>
                   </div>
-                  <p className="mt-1 text-sm text-gray-500 line-clamp-2">
+                  <p className="mt-1 text-sm text-gray-500 dark:text-slate-400 line-clamp-2">
                     {model.description}
                   </p>
-                  <div className="mt-2 flex items-center gap-2 text-xs text-gray-400">
+                  <div className="mt-2 flex items-center gap-2 text-xs text-gray-400 dark:text-slate-500">
                     <span>Max tokens: {model.maxTokens}</span>
                   </div>
                 </div>

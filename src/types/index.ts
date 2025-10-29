@@ -9,6 +9,12 @@ export interface ModelConfig {
   icon: string;
 }
 
+export interface CustomModel extends ModelConfig {
+  apiEndpoint: string;
+  apiKey: string;
+  isCustom: true;
+}
+
 export interface QueryParameters {
   temperature: number;
   topP: number;
@@ -60,6 +66,7 @@ export interface SystemSettings {
   indexName: string;
   chunkSize: number;
   chunkOverlap: number;
+  customModels?: CustomModel[];
 }
 
 export interface TestCase {

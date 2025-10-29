@@ -9,8 +9,9 @@ import ApiKeyManager from '@/components/settings/ApiKeyManager';
 import DefaultParameters from '@/components/settings/DefaultParameters';
 import IndexManagement from '@/components/settings/IndexManagement';
 import ThemeSelector from '@/components/settings/ThemeSelector';
+import CustomModelManager from '@/components/settings/CustomModelManager';
 import { settingsAPI } from '@/lib/api';
-import { SystemSettings, QueryParameters } from '@/types';
+import { SystemSettings, QueryParameters, CustomModel } from '@/types';
 
 export default function Settings() {
   const [settings, setSettings] = useState<Partial<SystemSettings>>({});
@@ -59,6 +60,11 @@ export default function Settings() {
     updateMutation.mutate({ ...settings, defaultParameters: parameters } as any);
   };
 
+  const handleSaveCustomModels = (customModels: CustomModel[]) => {
+    updateMutation.mutate({ ...settings, customModels } as any);
+    toast.success('Custom models saved!');
+  };
+
   const handleRebuildIndex = () => {
     rebuildIndexMutation.mutate();
   };
@@ -96,6 +102,13 @@ export default function Settings() {
                 }), {}) || {}
               }
               onSave={handleSaveApiKeys}
+            />
+          </Card>
+
+          <Card>
+            <CustomModelManager
+              customModels={settings.customModels || []}
+              onSave={handleSaveCustomModels}
             />
           </Card>
 
