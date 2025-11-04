@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useState, useEffect } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import Navigation from '@/components/layout/Navigation';
 import Card from '@/components/common/Card';
@@ -13,6 +13,29 @@ import { UploadedDocument } from '@/types';
 
 export default function Upload() {
   const [activeUploads, setActiveUploads] = useState<UploadedDocument[]>([]);
+  const queryClient = useQueryClient();
+
+  // Load active uploads from localStorage on mount
+  useEffect(() => {
+    const savedUploads = localStorage.getItem('activeUploads');
+    if (savedUploads) {
+      try {
+        const uploads = JSON.parse(savedUploads);
+        // Only restore completed uploads, remove in-progress ones
+        const completedUploads = uploads.filter((u: UploadedDocument) => u.status === 'completed');
+        setActiveUploads(completedUploads);
+      } catch (error) {
+        console.error('Failed to load active uploads:', error);
+      }
+    }
+  }, []);
+
+  // Save active uploads to localStorage whenever they change
+  useEffect(() => {
+    if (activeUploads.length > 0) {
+      localStorage.setItem('activeUploads', JSON.stringify(activeUploads));
+    }
+  }, [activeUploads]);
 
   const { data: documents = [], refetch } = useQuery({
     queryKey: ['documents'],
@@ -21,8 +44,10 @@ export default function Upload() {
 
   const uploadMutation = useMutation({
     mutationFn: (request: UploadRequest) => uploadAPI.uploadDocument(request),
-    onSuccess: () => {
+    onSuccess: (data, variables) => {
       toast.success('Document uploaded successfully!');
+      // Invalidate and refetch documents
+      queryClient.invalidateQueries({ queryKey: ['documents'] });
       refetch();
     },
     onError: (error: any) => {
@@ -34,6 +59,8 @@ export default function Upload() {
     mutationFn: uploadAPI.deleteDocument,
     onSuccess: () => {
       toast.success('Document deleted');
+      // Invalidate and refetch documents
+      queryClient.invalidateQueries({ queryKey: ['documents'] });
       refetch();
     },
     onError: () => {
@@ -92,14 +119,25 @@ export default function Upload() {
   };
 
   const handleDeleteDocument = (id: string) => {
+    // Remove from active uploads if it exists there
+    setActiveUploads(prev => prev.filter(doc => doc.id !== id));
+    // Delete from backend
     deleteMutation.mutate(id);
   };
 
   const handleBatchDelete = (ids: string[]) => {
+    // Remove from active uploads
+    setActiveUploads(prev => prev.filter(doc => !ids.includes(doc.id)));
+    // Delete from backend
     ids.forEach(id => deleteMutation.mutate(id));
   };
 
-  const allDocuments = [...documents, ...activeUploads.filter(u => u.status === 'completed')];
+  // Combine documents from backend and active uploads, avoiding duplicates
+  const activeUploadIds = new Set(activeUploads.map(u => u.id));
+  const allDocuments = [
+    ...activeUploads,
+    ...documents.filter((doc: UploadedDocument) => !activeUploadIds.has(doc.id))
+  ];
 
   return (
     <div className="min-h-screen bg-background-light dark:bg-background-dark">

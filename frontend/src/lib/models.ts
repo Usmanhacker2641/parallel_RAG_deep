@@ -18,11 +18,11 @@ export const AVAILABLE_MODELS: ModelConfig[] = [
     icon: '⚡',
   },
   {
-    id: 'gemini-pro',
-    name: 'Gemini Pro',
-    provider: 'google',
-    description: 'Google\'s most capable model',
-    maxTokens: 2048,
+    id: 'gemini-2.0-flash',
+    name: 'Gemini 2.0 Flash',
+    provider: 'gemini',
+    description: 'Google\'s latest and fastest Gemini model',
+    maxTokens: 8192,
     icon: '🔷',
   },
   {
@@ -56,6 +56,30 @@ export const AVAILABLE_MODELS: ModelConfig[] = [
     description: 'High-performance European model',
     maxTokens: 4096,
     icon: '🌪️',
+  },
+  {
+    id: 'phi4-mini',
+    name: 'Phi-4 Mini',
+    provider: 'ollama',
+    description: 'Fast local model (requires Ollama)',
+    maxTokens: 2048,
+    icon: '🏠',
+  },
+  {
+    id: 'llama2',
+    name: 'Llama 2',
+    provider: 'ollama',
+    description: 'Popular local model (requires Ollama)',
+    maxTokens: 2048,
+    icon: '🏠',
+  },
+  {
+    id: 'mistral',
+    name: 'Mistral (Local)',
+    provider: 'ollama',
+    description: 'Local Mistral model (requires Ollama)',
+    maxTokens: 2048,
+    icon: '🏠',
   },
 ];
 

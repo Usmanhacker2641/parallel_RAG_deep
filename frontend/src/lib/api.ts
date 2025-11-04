@@ -34,12 +34,12 @@ export interface QueryResponse {
 
 export const queryAPI = {
   execute: async (request: QueryRequest): Promise<QueryResponse> => {
-    const response = await apiClient.post<QueryResponse>('/api/query', request);
+    const response = await apiClient.post<QueryResponse>('/api/v1/query/', request);
     return response.data;
   },
 
   getHistory: async (): Promise<string[]> => {
-    const response = await apiClient.get<string[]>('/api/query/history');
+    const response = await apiClient.get<string[]>('/api/v1/query/history');
     return response.data;
   },
 };
@@ -207,7 +207,7 @@ export const settingsAPI = {
 export const evaluationAPI = {
   uploadTestSet: async (testCases: TestCase[]): Promise<{ count: number }> => {
     const response = await apiClient.post<{ count: number }>(
-      '/api/evaluation/test-set',
+      '/api/v1/evaluate/test-set',
       { testCases }
     );
     return response.data;
@@ -218,14 +218,14 @@ export const evaluationAPI = {
     models: string[]
   ): Promise<EvaluationResult[]> => {
     const response = await apiClient.post<EvaluationResult[]>(
-      '/api/evaluation/run',
+      '/api/v1/evaluate/run',
       { testSetId, models }
     );
     return response.data;
   },
 
   getMetrics: async (): Promise<any> => {
-    const response = await apiClient.get('/api/evaluation/metrics');
+    const response = await apiClient.get('/api/v1/evaluate/metrics');
     return response.data;
   },
 };

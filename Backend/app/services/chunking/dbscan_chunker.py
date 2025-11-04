@@ -1,10 +1,29 @@
-from sklearn.cluster import DBSCAN
-from sklearn.feature_extraction.text import TfidfVectorizer
-import nltk
+try:
+    from sklearn.cluster import DBSCAN
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    import nltk
+    DEPENDENCIES_AVAILABLE = True
+except ImportError as e:
+    DEPENDENCIES_AVAILABLE = False
+    
 from typing import List
 from loguru import logger
 
 def chunk(text: str, epsilon: float = 0.5, min_samples: int = 2) -> List[str]:
+    if not DEPENDENCIES_AVAILABLE:
+        logger.warning("DBSCAN chunker dependencies not available, using simple split")
+        # Fallback to simple chunking
+        sentences = text.split('. ')
+        chunk_size = max(5, len(sentences) // 3)
+        chunks = []
+        current = []
+        for i, s in enumerate(sentences):
+            current.append(s)
+            if len(current) >= chunk_size or i == len(sentences) - 1:
+                chunks.append('. '.join(current) + '.')
+                current = []
+        return [c for c in chunks if c.strip()]
+    
     logger.info(f"DBSCAN chunking started: epsilon={epsilon}, min_samples={min_samples}")
     logger.debug(f"Input text length: {len(text)} characters")
     

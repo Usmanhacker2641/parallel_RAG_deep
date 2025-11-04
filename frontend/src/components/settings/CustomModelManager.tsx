@@ -30,7 +30,14 @@ export default function CustomModelManager({
     maxTokens: 4096,
   });
 
-  // Sync with store on mount
+  // Sync with customModels prop when it changes
+  useEffect(() => {
+    if (customModels && customModels.length > 0) {
+      setModels(customModels);
+    }
+  }, [customModels]);
+
+  // Sync with store on mount only if customModels is empty
   useEffect(() => {
     if (customModels.length === 0 && storedModels.length > 0) {
       setModels(storedModels);

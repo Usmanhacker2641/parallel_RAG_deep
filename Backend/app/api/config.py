@@ -1,68 +1,118 @@
 from fastapi import APIRouter, HTTPException
 from typing import Dict, Any, List
+from pydantic import BaseModel
 from loguru import logger
-import json
-import os
-from app.config import settings
+from app.services.llm.api_key_manager import api_key_manager
 
 router = APIRouter()
 
-# File to store API keys
-API_KEYS_FILE = os.path.join("data", "api_keys.json")
+class APIKeyRequest(BaseModel):
+    provider: str
+    api_key: str
 
-def load_api_keys() -> Dict[str, str]:
-    """Load API keys from file"""
-    if os.path.exists(API_KEYS_FILE):
-        try:
-            with open(API_KEYS_FILE, 'r') as f:
-                return json.load(f)
-        except Exception as e:
-            logger.error(f"Failed to load API keys: {e}")
-    return {}
-
-def save_api_keys(keys: Dict[str, str]) -> None:
-    """Save API keys to file"""
-    os.makedirs(os.path.dirname(API_KEYS_FILE), exist_ok=True)
-    try:
-        with open(API_KEYS_FILE, 'w') as f:
-            json.dump(keys, f, indent=2)
-        logger.info("API keys saved successfully")
-    except Exception as e:
-        logger.error(f"Failed to save API keys: {e}")
-        raise
+class ProviderConfig(BaseModel):
+    """Custom provider configuration"""
+    name: str
+    env_var: str = None
+    models: List[str] = []
+    docs_url: str = ""
 
 @router.get("/models")
-async def get_models() -> Dict[str, List[str]]:
+async def get_models() -> Dict[str, Any]:
+    """Get available models for all providers"""
     logger.info("Fetching available models")
-    return {"models": ["gpt-4", "gpt-3.5-turbo", "gemini-pro", "claude-3-sonnet"]}
+    
+    all_models = []
+    providers = api_key_manager.list_all_providers()
+    
+    for provider in providers:
+        all_models.extend(provider.get("models", []))
+    
+    return {
+        "models": all_models,
+        "providers": providers
+    }
 
-@router.post("/api-keys")
-async def save_api_key(provider: str, api_key: str) -> Dict[str, str]:
-    logger.info(f"Saving API key for provider: {provider}")
-    logger.debug(f"API key length: {len(api_key)}")
+@router.get("/providers")
+async def get_providers() -> Dict[str, Any]:
+    """Get all available providers and their details"""
+    logger.info("Fetching provider information")
+    
+    providers = api_key_manager.list_all_providers()
+    configured = api_key_manager.list_configured()
+    
+    return {
+        "providers": providers,
+        "configured": configured
+    }
+
+@router.post("/providers/custom")
+async def add_custom_provider(provider_id: str, config: ProviderConfig) -> Dict[str, str]:
+    """Add a custom AI provider"""
+    logger.info(f"Adding custom provider: {provider_id}")
     
     try:
-        # Load existing keys
-        keys = load_api_keys()
+        api_key_manager.add_custom_provider(provider_id, {
+            "name": config.name,
+            "env_var": config.env_var or f"{provider_id.upper()}_API_KEY",
+            "models": config.models,
+            "docs_url": config.docs_url
+        })
         
-        # Update with new key
-        keys[provider] = api_key
+        return {"status": "success", "message": f"Custom provider {provider_id} added"}
+    except Exception as e:
+        logger.error(f"Failed to add custom provider: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/api-keys")
+async def save_api_key(
+    request: APIKeyRequest = None,
+    provider: str = None,
+    api_key: str = None
+) -> Dict[str, Any]:
+    """Save API key for a provider (accepts both request body and query params)"""
+    
+    # Support both request body and query params
+    if request:
+        provider_id = request.provider
+        key = request.api_key
+    elif provider and api_key:
+        provider_id = provider
+        key = api_key
+    else:
+        raise HTTPException(status_code=400, detail="Provider and API key required")
+    
+    # Map 'google' to 'gemini' for backwards compatibility
+    if provider_id.lower() == 'google':
+        provider_id = 'gemini'
+        logger.debug(f"Mapped 'google' provider to 'gemini'")
+    
+    logger.info(f"Saving API key for provider: {provider_id}")
+    logger.debug(f"API key length: {len(key)}")
+    
+    try:
+        # Validate key format
+        is_valid, validation_msg = api_key_manager.validate_key_format(provider_id, key)
+        if not is_valid:
+            logger.warning(f"API key validation warning: {validation_msg}")
         
-        # Save to file
-        save_api_keys(keys)
+        # Save the key
+        success = api_key_manager.save_key(provider_id, key)
         
-        # Also update environment variable
-        env_var_map = {
-            "openai": "OPENAI_API_KEY",
-            "gemini": "GEMINI_API_KEY",
-            "anthropic": "ANTHROPIC_API_KEY"
+        if not success:
+            raise HTTPException(status_code=500, detail="Failed to save API key")
+        
+        provider_info = api_key_manager.get_provider_info(provider_id)
+        
+        return {
+            "status": "success",
+            "message": f"API key for {provider_id} saved",
+            "validation": {
+                "is_valid": is_valid,
+                "message": validation_msg
+            },
+            "provider": provider_info
         }
-        
-        if provider.lower() in env_var_map:
-            os.environ[env_var_map[provider.lower()]] = api_key
-            logger.info(f"Updated environment variable: {env_var_map[provider.lower()]}")
-        
-        return {"status": "success", "message": f"API key for {provider} saved"}
     except Exception as e:
         logger.error(f"Failed to save API key: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -71,19 +121,13 @@ async def save_api_key(provider: str, api_key: str) -> Dict[str, str]:
 async def get_api_keys() -> Dict[str, Any]:
     """Get API keys status (masked for security)"""
     try:
-        keys = load_api_keys()
-        
-        # Mask the keys for security
-        masked_keys = {}
-        for provider, key in keys.items():
-            if key and len(key) > 8:
-                masked_keys[provider] = f"{key[:4]}...{key[-4:]}"
-            else:
-                masked_keys[provider] = "***"
+        masked_keys = api_key_manager.get_all_keys_masked()
+        configured = api_key_manager.list_configured()
         
         return {
             "api_keys": masked_keys,
-            "configured": list(keys.keys())
+            "configured": configured,
+            "providers": api_key_manager.list_all_providers()
         }
     except Exception as e:
         logger.error(f"Failed to get API keys: {e}")
@@ -92,18 +136,68 @@ async def get_api_keys() -> Dict[str, Any]:
 @router.delete("/api-keys/{provider}")
 async def delete_api_key(provider: str) -> Dict[str, str]:
     """Delete an API key"""
+    logger.info(f"Deleting API key for provider: {provider}")
+    
     try:
-        keys = load_api_keys()
+        success = api_key_manager.delete_key(provider)
         
-        if provider in keys:
-            del keys[provider]
-            save_api_keys(keys)
-            logger.info(f"Deleted API key for {provider}")
-            return {"status": "success", "message": f"API key for {provider} deleted"}
-        else:
-            raise HTTPException(status_code=404, detail=f"No API key found for {provider}")
+        if not success:
+            raise HTTPException(status_code=404, detail=f"API key for {provider} not found")
+        
+        return {"status": "success", "message": f"API key for {provider} deleted"}
     except HTTPException:
         raise
     except Exception as e:
         logger.error(f"Failed to delete API key: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/api-keys/{provider}/validate")
+async def validate_api_key(provider: str) -> Dict[str, Any]:
+    """Validate a provider's API key format and configuration"""
+    logger.info(f"Validating API key for provider: {provider}")
+    
+    try:
+        api_key = api_key_manager.get_key(provider)
+        
+        if not api_key:
+            provider_info = api_key_manager.get_provider_info(provider)
+            return {
+                "configured": False,
+                "message": f"No API key configured for {provider}",
+                "provider_info": provider_info
+            }
+        
+        is_valid, validation_msg = api_key_manager.validate_key_format(provider, api_key)
+        
+        return {
+            "configured": True,
+            "is_valid": is_valid,
+            "message": validation_msg,
+            "provider_info": api_key_manager.get_provider_info(provider),
+            "masked_key": f"{api_key[:4]}...{api_key[-4:]}" if len(api_key) > 8 else "***"
+        }
+    except Exception as e:
+        logger.error(f"Failed to validate API key: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/health")
+async def health_check() -> Dict[str, Any]:
+    """Health check endpoint with API key status"""
+    logger.info("Health check requested")
+    
+    try:
+        configured = api_key_manager.list_configured()
+        all_providers = [p["id"] for p in api_key_manager.list_all_providers()]
+        
+        return {
+            "status": "healthy",
+            "configured_providers": configured,
+            "available_providers": all_providers,
+            "total_configured": len(configured)
+        }
+    except Exception as e:
+        logger.error(f"Health check failed: {e}")
+        return {
+            "status": "degraded",
+            "error": str(e)
+        }

@@ -2,20 +2,34 @@ import asyncio
 import time
 from typing import List, Dict, Any
 from loguru import logger
-from app.services.llm import openai_client, gemini_client, claude_client
 
 class LLMOrchestrator:
     def __init__(self):
         logger.debug("Initializing LLM orchestrator")
-        self.clients = {
-            "gpt-4": openai_client,
-            "gpt-3.5-turbo": openai_client,
-            "gemini-pro": gemini_client,
-            "claude-3-sonnet": claude_client
-        }
-        logger.info(f"Orchestrator initialized with {len(self.clients)} model mappings")
+        self.clients = {}
+        self._clients_loaded = False
+        
+    def _load_clients(self):
+        """Lazy load LLM clients only when needed"""
+        if not self._clients_loaded:
+            try:
+                from app.services.llm import openai_client, gemini_client, claude_client
+                self.clients = {
+                    "gpt-4": openai_client,
+                    "gpt-3.5-turbo": openai_client,
+                    "gemini-pro": gemini_client,
+                    "claude-3-sonnet": claude_client
+                }
+                logger.info(f"Orchestrator initialized with {len(self.clients)} model mappings")
+            except Exception as e:
+                logger.warning(f"Some LLM clients could not be loaded: {e}")
+            self._clients_loaded = True
     
     async def generate_parallel(self, prompt: str, models: List[str], **kwargs) -> List[Dict[str, Any]]:
+        # Lazy load clients on first use
+        if not self._clients_loaded:
+            self._load_clients()
+            
         logger.info(f"Starting parallel generation for {len(models)} models")
         logger.debug(f"Prompt length: {len(prompt)} characters")
         logger.debug(f"Generation kwargs: {kwargs}")

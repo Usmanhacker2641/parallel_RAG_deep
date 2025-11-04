@@ -1,4 +1,4 @@
-export type ModelProvider = 'openai' | 'google' | 'anthropic' | 'meta' | 'mistral';
+export type ModelProvider = 'openai' | 'google' | 'gemini' | 'anthropic' | 'meta' | 'mistral' | 'ollama';
 
 export interface ModelConfig {
   id: string;

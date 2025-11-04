@@ -25,8 +25,9 @@ def postprocess_responses(responses: List[Dict[str, Any]], retrieved_chunks: Lis
     
     result = {
         "responses": formatted_responses,
-        "retrieved_chunks": retrieved_chunks,
-        "total_models": len(formatted_responses)
+        "chunks": retrieved_chunks,  # Frontend expects 'chunks'
+        "total_models": len(formatted_responses),
+        "queryId": f"query_{hash(str(retrieved_chunks))}"  # Generate a query ID
     }
     
     logger.info(f"Step 8 - Postprocessing complete: {result['total_models']} formatted responses")

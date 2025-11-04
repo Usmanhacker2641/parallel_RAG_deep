@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Eye, EyeOff, CheckCircle, XCircle, Lock, Zap } from 'lucide-react';
 import { ModelProvider } from '@/types';
 import Button from '../common/Button';
@@ -13,8 +13,9 @@ interface APIKeyConfig {
 
 const API_KEY_CONFIGS: APIKeyConfig[] = [
   { provider: 'openai', label: 'OpenAI API Key', placeholder: 'sk-...' },
-  { provider: 'google', label: 'Google AI API Key', placeholder: 'AIza...' },
-  { provider: 'anthropic', label: 'Anthropic API Key', placeholder: 'sk-ant-...' },
+  { provider: 'gemini', label: 'Google Gemini 2.0 Flash API Key', placeholder: 'AIza...' },
+  { provider: 'anthropic', label: 'Anthropic API Key (Claude)', placeholder: 'sk-ant-...' },
+  { provider: 'ollama', label: 'Ollama Base URL (Local)', placeholder: 'http://localhost:11434' },
   { provider: 'custom', label: 'Custom Backend URL', placeholder: 'https://...' },
 ];
 
@@ -27,6 +28,13 @@ export default function ApiKeyManager({ initialKeys = {}, onSave }: ApiKeyManage
   const [keys, setKeys] = useState<Record<string, string>>(initialKeys);
   const [visibleKeys, setVisibleKeys] = useState<Record<string, boolean>>({});
   const [testingStatus, setTestingStatus] = useState<Record<string, 'idle' | 'testing' | 'success' | 'error'>>({});
+
+  // Update keys when initialKeys change
+  useEffect(() => {
+    if (initialKeys && Object.keys(initialKeys).length > 0) {
+      setKeys(initialKeys);
+    }
+  }, [initialKeys]);
 
   const toggleVisibility = (provider: string) => {
     setVisibleKeys(prev => ({ ...prev, [provider]: !prev[provider] }));

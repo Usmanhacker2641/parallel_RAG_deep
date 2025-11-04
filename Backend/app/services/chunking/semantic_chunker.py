@@ -1,18 +1,31 @@
 from typing import List
 from loguru import logger
-import nltk
-from sentence_transformers import SentenceTransformer
-import numpy as np
 
 try:
-    nltk.data.find('tokenizers/punkt')
-except LookupError:
-    logger.info("Downloading NLTK punkt tokenizer")
-    nltk.download('punkt', quiet=True)
+    import nltk
+    from sentence_transformers import SentenceTransformer
+    import numpy as np
+    DEPENDENCIES_AVAILABLE = True
+    
+    try:
+        nltk.data.find('tokenizers/punkt')
+    except LookupError:
+        logger.info("Downloading NLTK punkt tokenizer")
+        nltk.download('punkt', quiet=True)
 
-model = SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')
+    model = SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')
+except ImportError as e:
+    logger.warning(f"Semantic chunker dependencies not available: {e}")
+    DEPENDENCIES_AVAILABLE = False
+    model = None
 
 def chunk(text: str, similarity_threshold: float = 0.7) -> List[str]:
+    if not DEPENDENCIES_AVAILABLE:
+        logger.warning("Semantic chunker dependencies not available, using simple split")
+        # Fallback to simple sentence splitting
+        sentences = text.split('. ')
+        return [s.strip() + '.' for s in sentences if s.strip()]
+    
     logger.info(f"Semantic chunking with threshold={similarity_threshold}")
     logger.debug(f"Text length: {len(text)} characters")
     

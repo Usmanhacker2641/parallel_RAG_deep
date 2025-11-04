@@ -1,12 +1,18 @@
-import spacy
 from typing import Dict, Any
 from loguru import logger
 from app.services.embeddings.text_embedder import text_embedder
 from app.utils.nlp_utils import clean_text
 
-logger.info("Loading spaCy model: en_core_web_sm")
-nlp = spacy.load("en_core_web_sm")
-logger.info("spaCy model loaded successfully")
+try:
+    import spacy
+    logger.info("Loading spaCy model: en_core_web_sm")
+    nlp = spacy.load("en_core_web_sm")
+    logger.info("spaCy model loaded successfully")
+    SPACY_AVAILABLE = True
+except:
+    logger.warning("spaCy not available, using fallback NLP")
+    SPACY_AVAILABLE = False
+    nlp = None
 
 async def analyze_query(query: str) -> Dict[str, Any]:
     logger.info(f"Step 4 - Starting query analysis for: {query}")
@@ -18,13 +24,17 @@ async def analyze_query(query: str) -> Dict[str, Any]:
     logger.debug(f"Cleaned query: {cleaned_query}")
     
     # 2. NLP processing
-    logger.debug("Applying spaCy NLP processing")
-    doc = nlp(cleaned_query)
-    
-    # 3. Extract entities
-    logger.debug("Extracting named entities")
-    entities = [{"text": ent.text, "label": ent.label_} for ent in doc.ents]
-    logger.info(f"Found {len(entities)} entities: {entities}")
+    entities = []
+    if SPACY_AVAILABLE:
+        logger.debug("Applying spaCy NLP processing")
+        doc = nlp(cleaned_query)
+        
+        # 3. Extract entities
+        logger.debug("Extracting named entities")
+        entities = [{"text": ent.text, "label": ent.label_} for ent in doc.ents]
+        logger.info(f"Found {len(entities)} entities: {entities}")
+    else:
+        logger.debug("spaCy not available, skipping entity extraction")
     
     # 4. Detect question type
     logger.debug("Detecting question type")

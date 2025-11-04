@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { RotateCcw, Save, Eye } from 'lucide-react';
 import { QueryParameters } from '@/types';
 import Slider from '../common/Slider';
@@ -25,6 +25,13 @@ export default function DefaultParameters({
 }: DefaultParametersProps) {
   const [parameters, setParameters] = useState<QueryParameters>(initialParameters);
   const [showPreview, setShowPreview] = useState(false);
+
+  // Update parameters when initialParameters change
+  useEffect(() => {
+    if (initialParameters) {
+      setParameters(initialParameters);
+    }
+  }, [initialParameters]);
 
   const handleParameterChange = (key: keyof QueryParameters, value: number) => {
     setParameters(prev => ({ ...prev, [key]: value }));

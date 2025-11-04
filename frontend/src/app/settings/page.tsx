@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import Navigation from '@/components/layout/Navigation';
@@ -16,15 +16,17 @@ import { SystemSettings, QueryParameters, CustomModel } from '@/types';
 export default function Settings() {
   const [settings, setSettings] = useState<Partial<SystemSettings>>({});
 
-  const { data, refetch } = useQuery({
+  const { data, refetch, isLoading } = useQuery({
     queryKey: ['settings'],
     queryFn: settingsAPI.getSettings,
   });
 
   // Update settings when data changes
-  if (data && Object.keys(settings).length === 0) {
-    setSettings(data);
-  }
+  useEffect(() => {
+    if (data) {
+      setSettings(data);
+    }
+  }, [data]);
 
   const updateMutation = useMutation({
     mutationFn: settingsAPI.updateSettings,
